@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Shake Sawtooth Synth Collection</title>
+  <style>
+    :root {
+      --bg: #121215;
+      --surface: #1c1c22;
+      --surface-2: #26262f;
+      --accent: #f39c12;
+      --accent-soft: rgba(243, 156, 18, 0.22);
+      --neon: #00ffcc;
+      --text: #ffffff;
+      --muted: #a4a4b2;
+      --border: #32323e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      user-select: none;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* 共通ヘッダー */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .top-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .nav-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.accent {
+      background: var(--accent);
+      color: #141418;
+      border-color: var(--accent);
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 選択画面：モードグリッド */
+    .select-list {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 1fr;
+      gap: 7px;
+    }
+
+    .mode-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 4px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      min-height: 0;
+      transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .mode-card .emoji {
+      font-size: 1.15rem;
+      line-height: 1.1;
+    }
+
+    .mode-card .name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .mode-card .tag {
+      font-size: 0.62rem;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .mode-card.selected {
+      background: rgba(243, 156, 18, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .mode-card.selected .name {
+      color: #ffd47e;
+    }
+
+    .mode-card:active {
+      transform: scale(0.96);
+    }
+
+    /* 選択画面：下部バー */
+    .select-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .selected-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .selected-summary strong {
+      color: #fff;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .selected-summary span {
+      color: var(--muted);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .go-play-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #141418;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(243, 156, 18, 0.32);
+    }
+
+    .go-play-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 演奏画面：ステージ */
+    .play-stage {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .play-meta {
+      width: 100%;
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid rgba(243, 156, 18, 0.35);
+    }
+
+    .badge.detect {
+      color: var(--neon);
+      border-color: rgba(0, 255, 204, 0.3);
+    }
+
+    .play-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .play-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+      line-height: 1.25;
+    }
+
+    .note-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      my: auto;
+    }
+
+    .main-display {
+      font-size: 3.3rem;
+      font-weight: 800;
+      line-height: 1.05;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--neon);
+      text-shadow: 0 0 20px rgba(0, 255, 204, 0.35);
+      transition: transform 0.06s ease-out;
+    }
+
+    .main-display.pulse {
+      transform: scale(1.22);
+    }
+
+    .detail-line {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffe299;
+      min-height: 1.3em;
+      margin-top: 2px;
+    }
+
+    .play-bottom {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stream-box {
+      width: 100%;
+      background: #141419;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      color: #d4d4de;
+      white-space: nowrap;
+      overflow: hidden;
+      text-align: right;
+    }
+
+    .stream-box .current {
+      color: var(--neon);
+      font-weight: 700;
+      font-size: 1.08rem;
+    }
+
+    .timeout-wrap {
+      display: none;
+      width: 100%;
+    }
+
+    .timeout-wrap.visible {
+      display: block;
+    }
+
+    .timeout-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #2b2b36;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timeout-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: background-color 0.15s ease;
+    }
+
+    .timeout-text {
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: #cfd0dc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .debug-line {
+      font-size: 0.68rem;
+      color: #6c6c7b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 演奏画面：操作ボタン群 */
+    .play-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .sensor-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #141418;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(243, 156, 18, 0.28);
+    }
+
+    .sensor-btn.ready {
+      background: #1f3d36;
+      color: var(--neon);
+      border: 1px solid rgba(0, 255, 204, 0.4);
+      box-shadow: none;
+    }
+
+    .sensor-btn:active {
+      transform: scale(0.98);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 感度モーダル（演奏画面に収めるためオーバーレイ化） */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .modal-note {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- 画面1：選択画面 -->
+  <section class="screen active" id="screen-select" aria-label="曲・数式選択画面">
+    <div class="top-bar">
+      <div>
+        <h1 class="top-title">🔔 Shake Synth Collection</h1>
+        <div class="top-sub">1秒減衰ノコギリ波・全12モードから選択</div>
+      </div>
+      <button type="button" class="nav-btn" id="open-settings-select">感度設定</button>
+    </div>
+
+    <div class="mode-grid select-list" id="mode-grid"></div>
+
+    <div class="select-footer">
+      <div class="selected-summary">
+        <div style="min-width: 0;">
+          <strong id="summary-title">-</strong>
+          <span id="summary-meta">-</span>
+        </div>
+      </div>
+      <button type="button" class="go-play-btn" id="go-play-btn">このモードで演奏画面へ →</button>
+    </div>
+  </section>
+
+  <!-- 画面2：演奏画面 -->
+  <section class="screen" id="screen-play" aria-label="演奏画面">
+    <div class="top-bar">
+      <button type="button" class="nav-btn" id="back-select-btn">← 曲を選ぶ</button>
+      <div style="text-align: center; min-width: 0; flex: 1;">
+        <div class="top-sub" id="play-status-msg">「センサー有効化」を押して振ってください</div>
+      </div>
+      <button type="button" class="nav-btn" id="open-settings-play">感度</button>
+    </div>
+
+    <div class="play-stage" aria-live="polite">
+      <div class="play-meta">
+        <div class="badge-row">
+          <span class="badge" id="mode-badge">-</span>
+          <span class="badge detect" id="detect-badge">-</span>
+        </div>
+        <h2 class="play-title" id="song-title">-</h2>
+        <div class="play-sub" id="sub-info">-</div>
+      </div>
+
+      <div class="note-box">
+        <div class="main-display" id="main-display">-</div>
+        <div class="detail-line" id="detail-line">READY</div>
+      </div>
+
+      <div class="play-bottom">
+        <div class="stream-box" id="stream-box">-</div>
+
+        <div class="timeout-wrap" id="timeout-wrap">
+          <div class="timeout-bar-bg">
+            <div class="timeout-bar-fill" id="timeout-bar-fill"></div>
+          </div>
+          <div class="timeout-text">1.5秒以内に反転を続けると進行（1.5秒停止で先頭へリセット）</div>
+        </div>
+
+        <div class="status-row">
+          <span id="progress-text">0 / 0</span>
+          <span class="debug-line" id="debug-text">X: 0.0 / Y: 0.0 / Z: 0.0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="play-controls">
+      <button type="button" class="sensor-btn" id="sensor-btn">センサー有効化（タップで許可）</button>
+      <div class="action-row">
+        <button type="button" class="ctrl-btn" id="test-btn">タップで1音鳴らす</button>
+        <button type="button" class="ctrl-btn" id="reset-btn">最初から（頭出し）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 感度設定モーダル -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 class="modal-title" id="modal-title">センサー感度設定</h3>
+      <div class="slider-item">
+        <label>
+          <span>反転しきい値 (m/s²)</span>
+          <span id="threshold-val">6.0</span>
+        </label>
+        <input type="range" id="threshold-slider" min="2.5" max="15.0" step="0.5" value="6.0">
+      </div>
+      <div class="slider-item">
+        <label>
+          <span>連打防止クールダウン (ms)</span>
+          <span id="cooldown-val">120</span>
+        </label>
+        <input type="range" id="cooldown-slider" min="60" max="350" step="10" value="120">
+      </div>
+      <p class="modal-note">
+        ※ スマホの加速度センサーは HTTPS 環境で動作します。<br>
+        ※ 反応が強すぎる場合はしきい値を上げ、弱すぎる場合は下げてください。
+      </p>
+      <button type="button" class="nav-btn accent" id="close-settings-btn" style="width:100%;">閉じる</button>
+    </div>
+  </div>
+
+  <script>
+    function noteToFreq(noteName) {
+      const m = noteName.trim().match(/^([A-Ga-g])([#b♯♭x]*)(-?\d+)$/);
+      if (!m) return 440;
+      const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      let semi = semitones[m[1].toUpperCase()];
+      for (const ch of m[2]) {
+        if (ch === "#" || ch === "♯") semi += 1;
+        else if (ch === "x") semi += 2;
+        else if (ch === "b" || ch === "♭") semi -= 1;
+      }
+      const octave = parseInt(m[3], 10);
+      const midi = (octave + 1) * 12 + semi;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    const DIGIT_MAP = {
+      "0": { label: "B3 (シ)",  freq: 246.94 },
+      "1": { label: "C4 (ド)",  freq: 261.63 },
+      "2": { label: "D4 (レ)",  freq: 293.66 },
+      "3": { label: "E4 (ミ)",  freq: 329.63 },
+      "4": { label: "F4 (ファ)",freq: 349.23 },
+      "5": { label: "G4 (ソ)",  freq: 392.00 },
+      "6": { label: "A4 (ラ)",  freq: 440.00 },
+      "7": { label: "B4 (シ)",  freq: 493.88 },
+      "8": { label: "C5 (ド)",  freq: 523.25 },
+      "9": { label: "D5 (レ)",  freq: 587.33 }
+    };
+
+    function buildSequenceFromNotes(notes) {
+      return notes.map(n => ({
+        display: n.name,
+        detail: n.part || "Melody",
+        freq: noteToFreq(n.name)
+      }));
+    }
+
+    function buildSequenceFromDigits(digits) {
+      return digits.split("").map(d => {
+        const info = DIGIT_MAP[d] || DIGIT_MAP["0"];
+        return {
+          display: d,
+          detail: info.label,
+          freq: info.freq
+        };
+      });
+    }
+
+    const MODES = [
+      {
+        id: "campanella-init",
+        emoji: "🔔",
+        shortName: "カンパネラ(初期)",
+        tag: "22音・シェイク",
+        badge: "クラシック",
+        detectLabel: "合成加速度",
+        title: "ラ・カンパネラ（リスト／冒頭22音）",
+        sub: "D#6と下声部の跳躍フレーズ",
+        streamPreview: "D#6 → D#5 → D#6 → C#6 → D#6 → B5 ...",
+        motionType: "magnitude",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "D#6", part: "冒頭テーマ" }, { name: "D#5", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "C#6", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "B5",  part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "A#5", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "G#5", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "F##5",part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "G#5", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "A#5", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "B5",  part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "C#6", part: "冒頭テーマ" },
+          { name: "D#6", part: "冒頭テーマ" }, { name: "D#5", part: "冒頭テーマ" }
+        ])
+      },
+      {
+        id: "campanella-flip",
+        emoji: "🔄",
+        shortName: "カンパネラ(反転)",
+        tag: "22音・軸反転",
+        badge: "クラシック",
+        detectLabel: "軸反転",
+        title: "ラ・カンパネラ（リスト／反転検知22音）",
+        sub: "往復の切り返しで1音ずつ進行",
+        streamPreview: "Flip-Shake: D#6 - D#5 - D#6 - C#6 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "D#6", part: "Flip Theme" }, { name: "D#5", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "C#6", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "B5",  part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "A#5", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "G#5", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "F##5",part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "G#5", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "A#5", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "B5",  part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "C#6", part: "Flip Theme" },
+          { name: "D#6", part: "Flip Theme" }, { name: "D#5", part: "Flip Theme" }
+        ])
+      },
+      {
+        id: "daiku-long",
+        emoji: "🎶",
+        shortName: "第九フル",
+        tag: "62音・軸反転",
+        badge: "クラシック",
+        detectLabel: "軸反転",
+        title: "交響曲第9番「歓喜の歌」（ベートーヴェン／62音）",
+        sub: "A → A' → B（中間部） → A'（フィナーレ）",
+        streamPreview: "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "E4", part: "Part 1 / A" }, { name: "E4", part: "Part 1 / A" }, { name: "F4", part: "Part 1 / A" },
+          { name: "G4", part: "Part 1 / A" }, { name: "G4", part: "Part 1 / A" }, { name: "F4", part: "Part 1 / A" },
+          { name: "E4", part: "Part 1 / A" }, { name: "D4", part: "Part 1 / A" }, { name: "C4", part: "Part 1 / A" },
+          { name: "C4", part: "Part 1 / A" }, { name: "D4", part: "Part 1 / A" }, { name: "E4", part: "Part 1 / A" },
+          { name: "E4", part: "Part 1 / A" }, { name: "D4", part: "Part 1 / A" }, { name: "D4", part: "Part 1 / A" },
+          { name: "E4", part: "Part 2 / A'" }, { name: "E4", part: "Part 2 / A'" }, { name: "F4", part: "Part 2 / A'" },
+          { name: "G4", part: "Part 2 / A'" }, { name: "G4", part: "Part 2 / A'" }, { name: "F4", part: "Part 2 / A'" },
+          { name: "E4", part: "Part 2 / A'" }, { name: "D4", part: "Part 2 / A'" }, { name: "C4", part: "Part 2 / A'" },
+          { name: "C4", part: "Part 2 / A'" }, { name: "D4", part: "Part 2 / A'" }, { name: "E4", part: "Part 2 / A'" },
+          { name: "D4", part: "Part 2 / A'" }, { name: "C4", part: "Part 2 / A'" }, { name: "C4", part: "Part 2 / A'" },
+          { name: "D4", part: "Part 3 / B" }, { name: "D4", part: "Part 3 / B" }, { name: "E4", part: "Part 3 / B" },
+          { name: "C4", part: "Part 3 / B" }, { name: "D4", part: "Part 3 / B" }, { name: "E4", part: "Part 3 / B" },
+          { name: "F4", part: "Part 3 / B" }, { name: "E4", part: "Part 3 / B" }, { name: "C4", part: "Part 3 / B" },
+          { name: "D4", part: "Part 3 / B" }, { name: "E4", part: "Part 3 / B" }, { name: "F4", part: "Part 3 / B" },
+          { name: "E4", part: "Part 3 / B" }, { name: "D4", part: "Part 3 / B" }, { name: "C4", part: "Part 3 / B" },
+          { name: "D4", part: "Part 3 / B" }, { name: "G3", part: "Part 3 / B" },
+          { name: "E4", part: "Part 4 / A'" }, { name: "E4", part: "Part 4 / A'" }, { name: "F4", part: "Part 4 / A'" },
+          { name: "G4", part: "Part 4 / A'" }, { name: "G4", part: "Part 4 / A'" }, { name: "F4", part: "Part 4 / A'" },
+          { name: "E4", part: "Part 4 / A'" }, { name: "D4", part: "Part 4 / A'" }, { name: "C4", part: "Part 4 / A'" },
+          { name: "C4", part: "Part 4 / A'" }, { name: "D4", part: "Part 4 / A'" }, { name: "E4", part: "Part 4 / A'" },
+          { name: "D4", part: "Part 4 / A'" }, { name: "C4", part: "Part 4 / A'" }, { name: "C4", part: "Part 4 / A'" }
+        ])
+      },
+      {
+        id: "campanella-long",
+        emoji: "🎼",
+        shortName: "カンパネラ64",
+        tag: "64音・軸反転",
+        badge: "クラシック",
+        detectLabel: "軸反転",
+        title: "ラ・カンパネラ（リスト／ロング64音）",
+        sub: "冒頭テーマ → 継続 → 跳躍・下降 → 回帰",
+        streamPreview: "D#6 D#5 D#6 C#6 D#6 B5 ... E6 D#6 C#6 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "D#5", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "C#6", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "B5",  part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "A#5", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "G#5", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "F##5",part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "G#5", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 1 / 冒頭" }, { name: "A#5", part: "Part 1 / 冒頭" },
+          { name: "D#6", part: "Part 2 / 継続" }, { name: "B5",  part: "Part 2 / 継続" },
+          { name: "D#6", part: "Part 2 / 継続" }, { name: "C#6", part: "Part 2 / 継続" },
+          { name: "D#6", part: "Part 2 / 継続" }, { name: "D#5", part: "Part 2 / 継続" },
+          { name: "G#5", part: "Part 2 / 継続" }, { name: "A#5", part: "Part 2 / 継続" },
+          { name: "B5",  part: "Part 2 / 継続" }, { name: "C#6", part: "Part 2 / 継続" },
+          { name: "D#6", part: "Part 2 / 継続" }, { name: "E6",  part: "Part 2 / 継続" },
+          { name: "D#6", part: "Part 2 / 継続" }, { name: "C#6", part: "Part 2 / 継続" },
+          { name: "B5",  part: "Part 2 / 継続" }, { name: "A#5", part: "Part 2 / 継続" },
+          { name: "G#5", part: "Part 3 / 跳躍下降" }, { name: "D#6", part: "Part 3 / 跳躍下降" },
+          { name: "G#5", part: "Part 3 / 跳躍下降" }, { name: "F##5",part: "Part 3 / 跳躍下降" },
+          { name: "G#5", part: "Part 3 / 跳躍下降" }, { name: "E5",  part: "Part 3 / 跳躍下降" },
+          { name: "G#5", part: "Part 3 / 跳躍下降" }, { name: "D#5", part: "Part 3 / 跳躍下降" },
+          { name: "F##5",part: "Part 3 / 跳躍下降" }, { name: "C#5", part: "Part 3 / 跳躍下降" },
+          { name: "D#5", part: "Part 3 / 跳躍下降" }, { name: "B4",  part: "Part 3 / 跳躍下降" },
+          { name: "C#5", part: "Part 3 / 跳躍下降" }, { name: "A#4", part: "Part 3 / 跳躍下降" },
+          { name: "B4",  part: "Part 3 / 跳躍下降" }, { name: "G#4", part: "Part 3 / 跳躍下降" },
+          { name: "B4",  part: "Part 4 / 回帰" }, { name: "D#5", part: "Part 4 / 回帰" },
+          { name: "G#5", part: "Part 4 / 回帰" }, { name: "B5",  part: "Part 4 / 回帰" },
+          { name: "D#6", part: "Part 4 / 回帰" }, { name: "B5",  part: "Part 4 / 回帰" },
+          { name: "C#6", part: "Part 4 / 回帰" }, { name: "A#5", part: "Part 4 / 回帰" },
+          { name: "B5",  part: "Part 4 / 回帰" }, { name: "G#5", part: "Part 4 / 回帰" },
+          { name: "A#5", part: "Part 4 / 回帰" }, { name: "F##5",part: "Part 4 / 回帰" },
+          { name: "G#5", part: "Part 4 / 回帰" }, { name: "D#6", part: "Part 4 / 回帰" },
+          { name: "D#6", part: "Part 4 / 回帰" }, { name: "D#5", part: "Part 4 / 回帰" }
+        ])
+      },
+      {
+        id: "g-string",
+        emoji: "🎻",
+        shortName: "G線上のアリア",
+        tag: "60音・軸反転",
+        badge: "クラシック",
+        detectLabel: "軸反転",
+        title: "G線上のアリア（バッハ／60音）",
+        sub: "低いG線から高音域へ歌い上げる旋律",
+        streamPreview: "D5 B4 G3 F#4 G4 A4 B4 C5 D5 B4 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "D5", part: "Part 1 / 冒頭" }, { name: "B4", part: "Part 1 / 冒頭" }, { name: "G3", part: "Part 1 / 冒頭" },
+          { name: "F#4", part: "Part 1 / 冒頭" }, { name: "G4", part: "Part 1 / 冒頭" }, { name: "A4", part: "Part 1 / 冒頭" },
+          { name: "B4", part: "Part 1 / 冒頭" }, { name: "C5", part: "Part 1 / 冒頭" }, { name: "D5", part: "Part 1 / 冒頭" },
+          { name: "B4", part: "Part 1 / 冒頭" }, { name: "G4", part: "Part 1 / 冒頭" }, { name: "E5", part: "Part 1 / 冒頭" },
+          { name: "D5", part: "Part 1 / 冒頭" }, { name: "C#5", part: "Part 1 / 冒頭" }, { name: "D5", part: "Part 1 / 冒頭" },
+          { name: "A4", part: "Part 2 / 歌い継ぎ" }, { name: "F#4", part: "Part 2 / 歌い継ぎ" }, { name: "D4", part: "Part 2 / 歌い継ぎ" },
+          { name: "C#5", part: "Part 2 / 歌い継ぎ" }, { name: "D5", part: "Part 2 / 歌い継ぎ" }, { name: "E5", part: "Part 2 / 歌い継ぎ" },
+          { name: "F#5", part: "Part 2 / 歌い継ぎ" }, { name: "G5", part: "Part 2 / 歌い継ぎ" }, { name: "F#5", part: "Part 2 / 歌い継ぎ" },
+          { name: "E5", part: "Part 2 / 歌い継ぎ" }, { name: "D5", part: "Part 2 / 歌い継ぎ" }, { name: "C#5", part: "Part 2 / 歌い継ぎ" },
+          { name: "B4", part: "Part 2 / 歌い継ぎ" }, { name: "A4", part: "Part 2 / 歌い継ぎ" }, { name: "G#4", part: "Part 2 / 歌い継ぎ" },
+          { name: "A4", part: "Part 3 / 中間部" }, { name: "E4", part: "Part 3 / 中間部" }, { name: "C#4", part: "Part 3 / 中間部" },
+          { name: "A3", part: "Part 3 / 中間部" }, { name: "D5", part: "Part 3 / 中間部" }, { name: "C#5", part: "Part 3 / 中間部" },
+          { name: "B4", part: "Part 3 / 中間部" }, { name: "A4", part: "Part 3 / 中間部" }, { name: "G#4", part: "Part 3 / 中間部" },
+          { name: "F#4", part: "Part 3 / 中間部" }, { name: "E4", part: "Part 3 / 中間部" }, { name: "F#4", part: "Part 3 / 中間部" },
+          { name: "G#4", part: "Part 3 / 中間部" }, { name: "A4", part: "Part 3 / 中間部" }, { name: "E4", part: "Part 3 / 中間部" },
+          { name: "C5", part: "Part 4 / 昇りと結び" }, { name: "A4", part: "Part 4 / 昇りと結び" }, { name: "F#4", part: "Part 4 / 昇りと結び" },
+          { name: "D5", part: "Part 4 / 昇りと結び" }, { name: "B4", part: "Part 4 / 昇りと結び" }, { name: "G4", part: "Part 4 / 昇りと結び" },
+          { name: "E5", part: "Part 4 / 昇りと結び" }, { name: "C5", part: "Part 4 / 昇りと結び" }, { name: "A4", part: "Part 4 / 昇りと結び" },
+          { name: "F#5", part: "Part 4 / 昇りと結び" }, { name: "E5", part: "Part 4 / 昇りと結び" }, { name: "D5", part: "Part 4 / 昇りと結び" },
+          { name: "C5", part: "Part 4 / 昇りと結び" }, { name: "B4", part: "Part 4 / 昇りと結び" }, { name: "A4", part: "Part 4 / 昇りと結び" }
+        ])
+      },
+      {
+        id: "clair-de-lune",
+        emoji: "🌙",
+        shortName: "月の光",
+        tag: "60音・軸反転",
+        badge: "クラシック",
+        detectLabel: "軸反転",
+        title: "月の光（ドビュッシー／60音）",
+        sub: "変ニ長調の揺らめく分散と余韻",
+        streamPreview: "F4 Eb4 F4 Ab4 F4 Db4 Ab4 Gb4 F4 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "F4", part: "Part 1 / 冒頭" }, { name: "Eb4", part: "Part 1 / 冒頭" }, { name: "F4", part: "Part 1 / 冒頭" },
+          { name: "Ab4", part: "Part 1 / 冒頭" }, { name: "F4", part: "Part 1 / 冒頭" }, { name: "Db4", part: "Part 1 / 冒頭" },
+          { name: "Ab4", part: "Part 1 / 冒頭" }, { name: "Gb4", part: "Part 1 / 冒頭" }, { name: "F4", part: "Part 1 / 冒頭" },
+          { name: "Eb4", part: "Part 1 / 冒頭" }, { name: "C4", part: "Part 1 / 冒頭" }, { name: "Db4", part: "Part 1 / 冒頭" },
+          { name: "Eb4", part: "Part 1 / 冒頭" }, { name: "F4", part: "Part 1 / 冒頭" }, { name: "Eb4", part: "Part 1 / 冒頭" },
+          { name: "Db4", part: "Part 2 / 揺らめき" }, { name: "Ab3", part: "Part 2 / 揺らめき" }, { name: "Db4", part: "Part 2 / 揺らめき" },
+          { name: "F4", part: "Part 2 / 揺らめき" }, { name: "Ab4", part: "Part 2 / 揺らめき" }, { name: "Bb4", part: "Part 2 / 揺らめき" },
+          { name: "Ab4", part: "Part 2 / 揺らめき" }, { name: "F4", part: "Part 2 / 揺らめき" }, { name: "Eb4", part: "Part 2 / 揺らめき" },
+          { name: "Db4", part: "Part 2 / 揺らめき" }, { name: "C4", part: "Part 2 / 揺らめき" }, { name: "Bb3", part: "Part 2 / 揺らめき" },
+          { name: "Ab3", part: "Part 2 / 揺らめき" }, { name: "G3", part: "Part 2 / 揺らめき" }, { name: "Ab3", part: "Part 2 / 揺らめき" },
+          { name: "Ab4", part: "Part 3 / 広がり" }, { name: "G4", part: "Part 3 / 広がり" }, { name: "Ab4", part: "Part 3 / 広がり" },
+          { name: "C5", part: "Part 3 / 広がり" }, { name: "Bb4", part: "Part 3 / 広がり" }, { name: "Ab4", part: "Part 3 / 広がり" },
+          { name: "F4", part: "Part 3 / 広がり" }, { name: "Eb4", part: "Part 3 / 広がり" }, { name: "Db4", part: "Part 3 / 広がり" },
+          { name: "Eb4", part: "Part 3 / 広がり" }, { name: "F4", part: "Part 3 / 広がり" }, { name: "Gb4", part: "Part 3 / 広がり" },
+          { name: "F4", part: "Part 3 / 広がり" }, { name: "Eb4", part: "Part 3 / 広がり" }, { name: "Db4", part: "Part 3 / 広がり" },
+          { name: "Ab4", part: "Part 4 / 余韻" }, { name: "F4", part: "Part 4 / 余韻" }, { name: "Db4", part: "Part 4 / 余韻" },
+          { name: "Bb3", part: "Part 4 / 余韻" }, { name: "Eb4", part: "Part 4 / 余韻" }, { name: "Db4", part: "Part 4 / 余韻" },
+          { name: "C4", part: "Part 4 / 余韻" }, { name: "Db4", part: "Part 4 / 余韻" }, { name: "F4", part: "Part 4 / 余韻" },
+          { name: "Ab4", part: "Part 4 / 余韻" }, { name: "F4", part: "Part 4 / 余韻" }, { name: "Eb4", part: "Part 4 / 余韻" },
+          { name: "Db4", part: "Part 4 / 余韻" }, { name: "C4", part: "Part 4 / 余韻" }, { name: "Db4", part: "Part 4 / 余韻" }
+        ])
+      },
+      {
+        id: "autumn-leaves",
+        emoji: "🍂",
+        shortName: "枯葉",
+        tag: "60音・軸反転",
+        badge: "ジャズ",
+        detectLabel: "軸反転",
+        title: "枯葉 Autumn Leaves（60音）",
+        sub: "4度進行のAメロと上昇するBメロ",
+        streamPreview: "C4 F4 Bb4 Eb5 D5 D5 G4 C5 F4 Bb4 ...",
+        motionType: "flip",
+        timeoutMs: null,
+        items: buildSequenceFromNotes([
+          { name: "C4", part: "Part 1 / A前半" }, { name: "F4", part: "Part 1 / A前半" }, { name: "Bb4", part: "Part 1 / A前半" },
+          { name: "Eb5", part: "Part 1 / A前半" }, { name: "D5", part: "Part 1 / A前半" }, { name: "D5", part: "Part 1 / A前半" },
+          { name: "G4", part: "Part 1 / A前半" }, { name: "C5", part: "Part 1 / A前半" }, { name: "F4", part: "Part 1 / A前半" },
+          { name: "Bb4", part: "Part 1 / A前半" }, { name: "A4", part: "Part 1 / A前半" }, { name: "A4", part: "Part 1 / A前半" },
+          { name: "D4", part: "Part 1 / A前半" }, { name: "G4", part: "Part 1 / A前半" }, { name: "G4", part: "Part 1 / A前半" },
+          { name: "C4", part: "Part 2 / A後半" }, { name: "F4", part: "Part 2 / A後半" }, { name: "Bb4", part: "Part 2 / A後半" },
+          { name: "Eb5", part: "Part 2 / A後半" }, { name: "D5", part: "Part 2 / A後半" }, { name: "D5", part: "Part 2 / A後半" },
+          { name: "G4", part: "Part 2 / A後半" }, { name: "C5", part: "Part 2 / A後半" }, { name: "F4", part: "Part 2 / A後半" },
+          { name: "Bb4", part: "Part 2 / A後半" }, { name: "A4", part: "Part 2 / A後半" }, { name: "G4", part: "Part 2 / A後半" },
+          { name: "F#4", part: "Part 2 / A後半" }, { name: "G4", part: "Part 2 / A後半" }, { name: "G4", part: "Part 2 / A後半" },
+          { name: "D4", part: "Part 3 / B前半" }, { name: "Eb4", part: "Part 3 / B前半" }, { name: "E4", part: "Part 3 / B前半" },
+          { name: "F4", part: "Part 3 / B前半" }, { name: "G4", part: "Part 3 / B前半" }, { name: "A4", part: "Part 3 / B前半" },
+          { name: "Bb4", part: "Part 3 / B前半" }, { name: "C5", part: "Part 3 / B前半" }, { name: "A4", part: "Part 3 / B前半" },
+          { name: "F#4", part: "Part 3 / B前半" }, { name: "D4", part: "Part 3 / B前半" }, { name: "G4", part: "Part 3 / B前半" },
+          { name: "A4", part: "Part 3 / B前半" }, { name: "Bb4", part: "Part 3 / B前半" }, { name: "A4", part: "Part 3 / B前半" },
+          { name: "G4", part: "Part 4 / B後半" }, { name: "F4", part: "Part 4 / B後半" }, { name: "Eb4", part: "Part 4 / B後半" },
+          { name: "D4", part: "Part 4 / B後半" }, { name: "C4", part: "Part 4 / B後半" }, { name: "D4", part: "Part 4 / B後半" },
+          { name: "Eb4", part: "Part 4 / B後半" }, { name: "F4", part: "Part 4 / B後半" }, { name: "G4", part: "Part 4 / B後半" },
+          { name: "A4", part: "Part 4 / B後半" }, { name: "G4", part: "Part 4 / B後半" }, { name: "F#4", part: "Part 4 / B後半" },
+          { name: "G4", part: "Part 4 / B後半" }, { name: "D4", part: "Part 4 / B後半" }, { name: "G3", part: "Part 4 / B後半" }
+        ])
+      },
+      {
+        id: "pi",
+        emoji: "🥧",
+        shortName: "円周率 π",
+        tag: "300桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "円周率 π（3.14159265...／300桁）",
+        sub: "1.5秒以内に振り続けると桁が進行",
+        streamPreview: "3.141592653589793...",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits(
+          "31415926535897932384626433832795028841971693993751" +
+          "05820974944592307816406286208998628034825342117067" +
+          "98214808651328230664709384460955058223172535940812" +
+          "84811174502841027019385211055596446229489549303819" +
+          "64428810975665933446128475648233786783165271201909" +
+          "14564856692346034861045432664821339360726024914127"
+        )
+      },
+      {
+        id: "avogadro",
+        emoji: "⚛️",
+        shortName: "アボガドロ",
+        tag: "24桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "アボガドロ定数 Nₐ（6.02214076×10²³／24桁）",
+        sub: "前半9桁の旋律から後半15桁の0連打へ",
+        streamPreview: "6.02214076 × 10²³",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits("602214076000000000000000")
+      },
+      {
+        id: "light-speed",
+        emoji: "⚡",
+        shortName: "光速 c",
+        tag: "9桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "真空中の光速 c（299,792,458 m/s／9桁）",
+        sub: "9桁を光速のように切り返して完走",
+        streamPreview: "299,792,458 m/s",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits("299792458")
+      },
+      {
+        id: "napier",
+        emoji: "📈",
+        shortName: "ネイピア数 e",
+        tag: "300桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "ネイピア数 e（2.718281828...／300桁）",
+        sub: "1828が二度顔を出す反復リズム",
+        streamPreview: "2.718281828459045...",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits(
+          "27182818284590452353602874713526624977572470936999" +
+          "59574966967627724076630353547594571382178525166427" +
+          "42746639193200305992181741359662904357290033429526" +
+          "05956307381323286279434907632338298807531952510190" +
+          "11573834187930702154089149934884167509244761460668" +
+          "08226480016847741185374234544243710753907774499206"
+        )
+      },
+      {
+        id: "golden-ratio",
+        emoji: "✨",
+        shortName: "黄金比 φ",
+        tag: "300桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "黄金比 φ（(1+√5)/2 = 1.6180339887...／300桁）",
+        sub: "低音から高音へ跳ねる出だし",
+        streamPreview: "1.618033988749894...",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits(
+          "16180339887498948482045868343656381177203091798057" +
+          "62862135448622705260462818902449707207204189391137" +
+          "48475408807538689175212663386222353693179318006076" +
+          "67263544333890865959395829056383226613199282902678" +
+          "80675208766892501711696207032221043216269548626296" +
+          "31361443814975870122034080588795445474924618569536"
+        )
+      },
+      {
+        id: "silver-ratio",
+        emoji: "🥈",
+        shortName: "白銀比 1+√2",
+        tag: "300桁・1.5秒",
+        badge: "数式・1.5秒継続",
+        detectLabel: "軸反転",
+        title: "白銀比 δₛ（1+√2 = 2.4142135623...／300桁）",
+        sub: "24142の対称的な折り返しから始まる桁列",
+        streamPreview: "2.414213562373095...",
+        motionType: "flip",
+        timeoutMs: 1500,
+        items: buildSequenceFromDigits(
+          "24142135623730950488016887242096980785696718753769" +
+          "48073176679737990732478462107038850387534327641572" +
+          "73501384623091229702492483605585073721264412149709" +
+          "99358314132226659275055927557999505011527820605714" +
+          "70109559971605970274534596862014728517294247948190" +
+          "85408365445779541289451128409427078610474122575050"
+        )
+      }
+    ];
+
+    let activeModeIndex = 0;
+    let currentIndex = 0;
+    let audioCtx = null;
+    let sensorAttached = false;
+    let lastTriggerTime = 0;
+    let resetTimeoutId = null;
+    let gaugeAnimId = null;
+
+    let flipThreshold = 6.0;
+    let cooldownMs = 120;
+    const prevSign = { x: 0, y: 0, z: 0 };
+
+    // 画面要素
+    const screenSelect = document.getElementById("screen-select");
+    const screenPlay = document.getElementById("screen-play");
+    const modeGrid = document.getElementById("mode-grid");
+    const summaryTitle = document.getElementById("summary-title");
+    const summaryMeta = document.getElementById("summary-meta");
+    const goPlayBtn = document.getElementById("go-play-btn");
+    const backSelectBtn = document.getElementById("back-select-btn");
+
+    // 演奏画面要素
+    const playStatusMsg = document.getElementById("play-status-msg");
+    const modeBadge = document.getElementById("mode-badge");
+    const detectBadge = document.getElementById("detect-badge");
+    const songTitle = document.getElementById("song-title");
+    const subInfo = document.getElementById("sub-info");
+    const mainDisplay = document.getElementById("main-display");
+    const detailLine = document.getElementById("detail-line");
+    const streamBox = document.getElementById("stream-box");
+    const timeoutWrap = document.getElementById("timeout-wrap");
+    const timeoutBarFill = document.getElementById("timeout-bar-fill");
+    const progressText = document.getElementById("progress-text");
+    const debugText = document.getElementById("debug-text");
+    const sensorBtn = document.getElementById("sensor-btn");
+    const testBtn = document.getElementById("test-btn");
+    const resetBtn = document.getElementById("reset-btn");
+
+    // モーダル要素
+    const settingsModal = document.getElementById("settings-modal");
+    const openSettingsSelect = document.getElementById("open-settings-select");
+    const openSettingsPlay = document.getElementById("open-settings-play");
+    const closeSettingsBtn = document.getElementById("close-settings-btn");
+    const thresholdSlider = document.getElementById("threshold-slider");
+    const thresholdVal = document.getElementById("threshold-val");
+    const cooldownSlider = document.getElementById("cooldown-slider");
+    const cooldownVal = document.getElementById("cooldown-val");
+
+    function getActiveMode() {
+      return MODES[activeModeIndex];
+    }
+
+    function showScreen(target) {
+      screenSelect.classList.toggle("active", target === "select");
+      screenPlay.classList.toggle("active", target === "play");
+    }
+
+    function clearTimeoutTimers() {
+      if (resetTimeoutId) {
+        clearTimeout(resetTimeoutId);
+        resetTimeoutId = null;
+      }
+      if (gaugeAnimId) {
+        cancelAnimationFrame(gaugeAnimId);
+        gaugeAnimId = null;
+      }
+      timeoutBarFill.style.width = "0%";
+    }
+
+    function resetCurrentMode(reasonText = "") {
+      clearTimeoutTimers();
+      currentIndex = 0;
+      lastTriggerTime = 0;
+      const mode = getActiveMode();
+      mainDisplay.textContent = "-";
+      detailLine.textContent = reasonText || "READY";
+      streamBox.textContent = mode.streamPreview;
+      progressText.textContent = `0 / ${mode.items.length}`;
+    }
+
+    function selectMode(index) {
+      activeModeIndex = index;
+      const mode = getActiveMode();
+
+      document.querySelectorAll(".mode-card").forEach((card, i) => {
+        card.classList.toggle("selected", i === index);
+      });
+
+      summaryTitle.textContent = mode.title;
+      summaryMeta.textContent = `${mode.badge} / ${mode.detectLabel}`;
+
+      modeBadge.textContent = mode.badge;
+      detectBadge.textContent = mode.detectLabel;
+      songTitle.textContent = mode.title;
+      subInfo.textContent = mode.sub;
+
+      if (mode.timeoutMs) {
+        timeoutWrap.classList.add("visible");
+      } else {
+        timeoutWrap.classList.remove("visible");
+      }
+
+      resetCurrentMode();
+    }
+
+    function renderSelectGrid() {
+      modeGrid.innerHTML = "";
+      MODES.forEach((mode, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "mode-card" + (idx === activeModeIndex ? " selected" : "");
+        card.innerHTML = `
+          <span class="emoji">${mode.emoji}</span>
+          <span class="name">${mode.shortName}</span>
+          <span class="tag">${mode.tag}</span>
+        `;
+        card.addEventListener("click", () => selectMode(idx));
+        modeGrid.appendChild(card);
+      });
+    }
+
+    function updateGauge() {
+      const mode = getActiveMode();
+      if (!mode.timeoutMs || lastTriggerTime === 0) return;
+
+      const elapsed = Date.now() - lastTriggerTime;
+      const ratio = Math.max(0, 1 - elapsed / mode.timeoutMs);
+      timeoutBarFill.style.width = `${ratio * 100}%`;
+      timeoutBarFill.style.backgroundColor = ratio < 0.3 ? "#e74c3c" : "#f39c12";
+
+      if (ratio > 0) {
+        gaugeAnimId = requestAnimationFrame(updateGauge);
+      }
+    }
+
+    function updateStreamDisplay(mode, playedIndex) {
+      if (
+        mode.id === "pi" ||
+        mode.id === "avogadro" ||
+        mode.id === "napier" ||
+        mode.id === "golden-ratio" ||
+        mode.id === "silver-ratio"
+      ) {
+        const start = Math.max(0, playedIndex - 18);
+        let html = "";
+        for (let i = start; i <= playedIndex; i++) {
+          const ch = mode.items[i].display;
+          html += i === playedIndex ? `<span class="current">${ch}</span>` : ch;
+          if (i === 0) html += ".";
+        }
+        streamBox.innerHTML = html;
+      } else if (mode.id === "light-speed") {
+        let html = "";
+        for (let i = 0; i <= playedIndex; i++) {
+          const ch = mode.items[i].display;
+          html += i === playedIndex ? `<span class="current">${ch}</span>` : ch;
+          if (i === 2 || i === 5) html += ",";
+        }
+        streamBox.innerHTML = html;
+      } else {
+        const start = Math.max(0, playedIndex - 7);
+        const slice = mode.items.slice(start, playedIndex + 1);
+        streamBox.innerHTML = slice.map((item, idx) => {
+          const isCur = start + idx === playedIndex;
+          return isCur ? `<span class="current">${item.display}</span>` : item.display;
+        }).join(" ");
+      }
+    }
+
+    function triggerNextNote() {
+      const mode = getActiveMode();
+      if (!mode || mode.items.length === 0) return;
+
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const nowMs = Date.now();
+      if (mode.timeoutMs && lastTriggerTime !== 0 && (nowMs - lastTriggerTime >= mode.timeoutMs)) {
+        currentIndex = 0;
+      }
+
+      const playedIndex = currentIndex;
+      const note = mode.items[playedIndex];
+      const now = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(note.freq, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.3, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 1.05);
+
+      mainDisplay.textContent = note.display;
+      detailLine.textContent = note.detail;
+      mainDisplay.classList.remove("pulse");
+      void mainDisplay.offsetWidth;
+      mainDisplay.classList.add("pulse");
+
+      updateStreamDisplay(mode, playedIndex);
+      progressText.textContent = `${playedIndex + 1} / ${mode.items.length}`;
+
+      currentIndex = (playedIndex + 1) % mode.items.length;
+      lastTriggerTime = nowMs;
+
+      if (mode.timeoutMs) {
+        clearTimeoutTimers();
+        resetTimeoutId = setTimeout(() => {
+          resetCurrentMode("RESET (1.5秒経過)");
+        }, mode.timeoutMs);
+        gaugeAnimId = requestAnimationFrame(updateGauge);
+      }
+    }
+
+    function checkAxisFlip(axis, value) {
+      let sign = 0;
+      if (value > flipThreshold) sign = 1;
+      else if (value < -flipThreshold) sign = -1;
+
+      if (sign !== 0) {
+        const flipped = prevSign[axis] !== 0 && prevSign[axis] !== sign;
+        prevSign[axis] = sign;
+        return flipped;
+      }
+      return false;
+    }
+
+    function handleMotion(event) {
+      if (!screenPlay.classList.contains("active")) return;
+
+      const acc = event.acceleration || event.accelerationIncludingGravity;
+      if (!acc) return;
+
+      const x = acc.x || 0;
+      const y = acc.y || 0;
+      const z = acc.z || 0;
+
+      debugText.textContent = `X: ${x.toFixed(1)} / Y: ${y.toFixed(1)} / Z: ${z.toFixed(1)}`;
+
+      const mode = getActiveMode();
+      let triggered = false;
+
+      if (mode.motionType === "magnitude") {
+        const mag = Math.sqrt(x * x + y * y + z * z);
+        const magThreshold = Math.max(12, flipThreshold * 3);
+        if (mag > magThreshold) triggered = true;
+      } else {
+        const fx = checkAxisFlip("x", x);
+        const fy = checkAxisFlip("y", y);
+        const fz = checkAxisFlip("z", z);
+        if (fx || fy || fz) triggered = true;
+      }
+
+      if (triggered) {
+        const now = Date.now();
+        if (now - lastTriggerTime > cooldownMs) {
+          triggerNextNote();
+        }
+      }
+    }
+
+    async function enableSensor() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      if (sensorAttached) {
+        sensorBtn.classList.add("ready");
+        sensorBtn.textContent = "センサー有効中（振って鳴らしてください）";
+        playStatusMsg.textContent = "スマホを振って鳴らしてください";
+        return;
+      }
+
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const res = await DeviceMotionEvent.requestPermission();
+          if (res === "granted") {
+            window.addEventListener("devicemotion", handleMotion);
+            sensorAttached = true;
+            sensorBtn.classList.add("ready");
+            sensorBtn.textContent = "センサー有効中（振って鳴らしてください）";
+            playStatusMsg.textContent = "スマホを振って鳴らしてください";
+          } else {
+            playStatusMsg.textContent = "センサーの許可が拒否されました";
+          }
+        } catch (err) {
+          playStatusMsg.textContent = "HTTPS環境で開いてご確認ください";
+        }
+      } else {
+        window.addEventListener("devicemotion", handleMotion);
+        sensorAttached = true;
+        sensorBtn.classList.add("ready");
+        sensorBtn.textContent = "センサー有効中（振って鳴らしてください）";
+        playStatusMsg.textContent = "スマホを振って鳴らしてください";
+      }
+    }
+
+    function openSettings() {
+      settingsModal.classList.add("open");
+    }
+
+    function closeSettings() {
+      settingsModal.classList.remove("open");
+    }
+
+    goPlayBtn.addEventListener("click", () => {
+      resetCurrentMode();
+      showScreen("play");
+    });
+
+    backSelectBtn.addEventListener("click", () => {
+      clearTimeoutTimers();
+      showScreen("select");
+    });
+
+    sensorBtn.addEventListener("click", enableSensor);
+    testBtn.addEventListener("click", triggerNextNote);
+    resetBtn.addEventListener("click", () => resetCurrentMode("頭出ししました"));
+
+    openSettingsSelect.addEventListener("click", openSettings);
+    openSettingsPlay.addEventListener("click", openSettings);
+    closeSettingsBtn.addEventListener("click", closeSettings);
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    thresholdSlider.addEventListener("input", () => {
+      flipThreshold = parseFloat(thresholdSlider.value);
+      thresholdVal.textContent = flipThreshold.toFixed(1);
+    });
+
+    cooldownSlider.addEventListener("input", () => {
+      cooldownMs = parseInt(cooldownSlider.value, 10);
+      cooldownVal.textContent = String(cooldownMs);
+    });
+
+    renderSelectGrid();
+    selectMode(0);
+  </script>
+</body>
+</html>
